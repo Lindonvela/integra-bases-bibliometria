@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Integrador de Bases de Datos Bibliográficas [GRISE-UNPRG] — Para Bibliometrix y VOSViewer</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#f8fafc;color:#1e293b;min-height:100vh;padding-bottom:60px;line-height:1.6}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:4px}
+::-webkit-scrollbar-track{background:#f1f5f9}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.wrap{max-width:900px;margin:0 auto;padding:0 20px}
+header{display:flex;align-items:center;justify-content:space-between;padding:26px 0 30px;border-bottom:1px solid #e2e8f0;margin-bottom:28px}
+.logo{display:flex;align-items:center;gap:13px}
+.logo-icon{width:42px;height:42px;border-radius:11px;background:linear-gradient(135deg,#3b82f6,#6366f1);display:flex;align-items:center;justify-content:center;font-size:19px;box-shadow:0 0 22px rgba(59,130,246,0.15);flex-shrink:0;color:#fff}
+.logo h1{font-size:18px;font-weight:700;color:#0f172a;letter-spacing:-0.2px;line-height:1.3}
+.logo p{font-size:12px;color:#475569;font-family:monospace;margin-top:3px}
+.logo small{font-weight:400;color:#64748b}
+.badges{display:flex;gap:6px}
+.badge{padding:4px 11px;border-radius:20px;border:1px solid #cbd5e1;background:#fff;font-size:11px;color:#475569;font-family:monospace;font-weight:500}
+.step-row{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.step-dot{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;transition:all 0.3s;border:1px solid #cbd5e1}
+.step-dot.on{background:linear-gradient(135deg,#3b82f6,#6366f1);color:#fff;border:none;box-shadow:0 2px 8px rgba(59,130,246,0.2)}
+.step-dot.off{background:#fff;border:1px solid #cbd5e1;color:#94a3b8}
+.step-title{font-size:16px;font-weight:700;color:#0f172a}
+.step-title.dim{color:#94a3b8}
+.step-sub{font-size:13px;color:#64748b;margin-top:3px}
+.upload-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:26px}
+.ucard{background:#fff;border-radius:14px;padding:18px;position:relative;overflow:hidden;transition:border-color 0.2s;border:1px solid #e2e8f0}
+.ucard:hover{border-color:#94a3b8;box-shadow:0 2px 12px rgba(0,0,0,0.04)}
+.ucard-bar{position:absolute;top:0;left:0;right:0;height:3px}
+.db-badge{display:inline-flex;align-items:center;gap:5px;margin-bottom:14px;font-size:11px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;font-family:monospace;padding:4px 10px;border-radius:5px}
+.dropzone{border:1.5px dashed #cbd5e1;border-radius:10px;padding:24px 12px;text-align:center;cursor:pointer;transition:all 0.2s;background:#f8fafc}
+.dropzone:hover{border-color:#3b82f6;background:#eff6ff}
+.dropzone.dragover{border-color:#3b82f6;background:#dbeafe}
+.drop-icon{font-size:36px;margin-bottom:10px;opacity:0.7}
+.drop-txt{font-size:14px;color:#475569;line-height:1.7}
+.drop-txt strong{color:#0f172a;font-weight:600}
+.drop-fmt{margin-top:7px;font-size:11px;color:#64748b;font-family:monospace}
+.file-ok{display:flex;align-items:center;gap:10px;background:#f0fdf4;border:1px solid #86efac;border-radius:9px;padding:11px 13px}
+.file-ok .ficon{font-size:18px}
+.finfo{flex:1;min-width:0}
+.fname{font-size:14px;font-weight:600;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fmeta{font-size:11px;color:#475569;font-family:monospace;margin-top:3px}
+.rm{background:none;border:none;color:#94a3b8;cursor:pointer;font-size:16px;line-height:1;padding:2px;transition:color 0.2s}
+.rm:hover{color:#ef4444}
+.prog-wrap{margin-bottom:14px}
+.prog-labels{display:flex;justify-content:space-between;font-size:12px;color:#64748b;font-family:monospace;margin-bottom:6px;font-weight:500}
+.prog-track{background:#e2e8f0;border-radius:4px;height:4px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,#3b82f6,#6366f1);border-radius:4px;transition:width 0.3s;width:0%}
+.process-area{text-align:center;margin-bottom:28px}
+.btn-go{display:inline-flex;align-items:center;gap:9px;padding:14px 52px;border-radius:11px;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer;transition:all 0.2s;border:none}
+.btn-go.ready{background:linear-gradient(135deg,#3b82f6,#6366f1);color:#fff;box-shadow:0 4px 16px rgba(59,130,246,0.2)}
+.btn-go.ready:hover{box-shadow:0 6px 24px rgba(59,130,246,0.3);transform:translateY(-1px)}
+.btn-go.off{background:#f1f5f9;color:#94a3b8;border:1px solid #cbd5e1;cursor:not-allowed}
+.btn-reset{padding:10px 26px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;font-family:inherit;font-size:14px;font-weight:600;color:#475569;cursor:pointer;transition:all 0.2s}
+.btn-reset:hover{border-color:#ef4444;color:#ef4444;background:#fef2f2}
+.spinner{width:13px;height:13px;border:2px solid rgba(255,255,255,0.3);border-top-color:#fff;border-radius:50%;animation:spin 0.7s linear infinite;display:inline-block}
+.results{animation:fadeUp 0.4s ease}
+.banner{display:flex;gap:10px;align-items:flex-start;background:#f0fdf4;border:1px solid #86efac;border-radius:10px;padding:14px 18px;margin-bottom:20px;font-size:14px;color:#334155;line-height:1.6}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+.stat{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 8px;text-align:center}
+.stat-val{font-size:32px;font-weight:800;line-height:1;margin-bottom:6px;color:#0f172a}
+.stat-lbl{font-size:11px;color:#64748b;font-family:monospace;font-weight:600;text-transform:uppercase;letter-spacing:0.5px}
+.panel{background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;margin-bottom:18px}
+.panel-head{display:flex;align-items:center;justify-content:space-between;padding:10px 15px;border-bottom:1px solid #e2e8f0;background:#f8fafc}
+.panel-title{font-size:14px;font-weight:700;color:#0f172a;display:flex;align-items:center;gap:8px}
+.dup-pill{font-family:monospace;font-size:11px;padding:2px 8px;border-radius:9px;background:#fef2f2;color:#dc2626;border:1px solid #fecaca;font-weight:600}
+.panel-note{font-size:11px;color:#64748b;font-family:monospace}
+.tbl-wrap{max-height:190px;overflow-y:auto}
+table{width:100%;border-collapse:collapse}
+thead tr{background:#f8fafc;position:sticky;top:0;z-index:1}
+th{padding:9px 14px;text-align:left;font-size:11px;font-family:monospace;color:#64748b;letter-spacing:0.5px;text-transform:uppercase;font-weight:700;border-bottom:1px solid #e2e8f0}
+td{padding:9px 14px;font-size:13px;border-bottom:1px solid #f1f5f9;color:#334155}
+tbody tr:hover{background:#f8fafc}
+.no-dups{text-align:center;padding:24px;color:#64748b;font-size:14px}
+.dl-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+.dl-card{background:#fff;border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:12px;border:1px solid #e2e8f0}
+.dl-card.pri{border:1px solid #93c5fd;position:relative;box-shadow:0 2px 8px rgba(59,130,246,0.08)}
+.dl-top{position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,#3b82f6,#6366f1);border-radius:12px 12px 0 0}
+.dl-icon{font-size:28px}
+.dl-title{font-size:15px;font-weight:700;color:#0f172a;margin-bottom:6px}
+.dl-desc{font-size:13px;color:#475569;line-height:1.6}
+.dl-tags{display:flex;gap:5px;flex-wrap:wrap}
+.tag-gray{font-family:monospace;font-size:11px;padding:3px 8px;border-radius:4px;background:#f1f5f9;color:#64748b;border:1px solid #cbd5e1;font-weight:500}
+.tag-blue{font-family:monospace;font-size:11px;padding:3px 8px;border-radius:4px;background:#eff6ff;color:#3b82f6;border:1px solid #93c5fd;font-weight:500}
+.btn-dl{padding:12px 14px;border-radius:8px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:6px}
+.btn-dl.sec{border:1px solid #cbd5e1;background:#fff;color:#475569}
+.btn-dl.sec:hover{border-color:#f59e0b;color:#b45309;background:#fffbeb}
+.btn-dl.pri{border:none;background:linear-gradient(135deg,#3b82f6,#6366f1);color:#fff;box-shadow:0 2px 12px rgba(59,130,246,0.15)}
+.btn-dl.pri:hover{box-shadow:0 4px 20px rgba(59,130,246,0.25);transform:translateY(-1px)}
+.tip{background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:14px 18px;font-size:14px;display:flex;align-items:center;gap:9px;color:#334155}
+.tip code{font-family:monospace;color:#3b82f6;font-size:13px;background:#dbeafe;padding:2px 7px;border-radius:3px;font-weight:600;border:1px solid #93c5fd}
+.inst{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:20px;margin-top:26px}
+.inst-ttl{font-size:13px;font-weight:700;color:#475569;letter-spacing:0.8px;margin-bottom:16px;font-family:monospace;text-transform:uppercase}
+.inst-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.inst-db{font-size:12px;font-weight:700;font-family:monospace;letter-spacing:1px;margin-bottom:12px;text-transform:uppercase}
+.inst-grid ol{padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.inst-grid li{font-size:13px;color:#475569;line-height:1.7}
+.hidden{display:none!important}
+/* Responsive */
+@media (max-width:768px){
+  .upload-grid,.dl-grid,.inst-grid{grid-template-columns:1fr}
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  header{flex-direction:column;align-items:flex-start;gap:12px}
+  .badges{margin-top:8px}
+}
+/* Print styles */
+@media print{
+  body{background:#fff;color:#000}
+  .ucard,.panel,.dl-card,.inst{border-color:#000;box-shadow:none}
+  .btn-go,.btn-reset,.btn-dl{display:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="logo">
+      <div class="logo-icon">⊕</div>
+      <div>
+        <h1>Integrador de Bases de Datos Bibliográficas [GRISE - UNPRG]<br><small>Scopus [CSV] &amp; WOS [RIS] — Para proceso en Bibliometrix y VOSViewer</small></h1>
+        <p>Scopus [CSV] &amp; WOS [RIS] · Bibliometrix y VOSViewer</p>
+      </div>
+    </div>
+    <div class="badges">
+      <span class="badge">CSV nativo SCOPUS</span>
+      <span class="badge">Biblioshiny Ready</span>
+    </div>
+  </header>
+
+  <!-- STEP 1 -->
+  <div class="step-row">
+    <div class="step-dot on" id="dot1">1</div>
+    <div>
+      <div class="step-title" id="t1">Cargar archivos bibliográficos</div>
+      <div class="step-sub">SCOPUS (CSV) y Web of Science (TXT o RIS)</div>
+    </div>
+  </div>
+
+  <div class="upload-grid">
+    <!-- SCOPUS -->
+    <div class="ucard" id="card-s">
+      <div class="ucard-bar" style="background:linear-gradient(90deg,#f97316,transparent)"></div>
+      <div class="db-badge" style="background:#fff7ed;color:#c2410c;border:1px solid #fdba74">● Scopus</div>
+      <div class="dropzone" id="dz-s" onclick="triggerFile('s')"
+        ondragover="onDragOver(event,'s')" ondragleave="onDragLeave(event,'s')" ondrop="onDrop(event,'s')">
+        <input type="file" id="fi-s" accept=".csv,.ris,.txt" style="display:none" onchange="onPick(event,'s')">
+        <div class="drop-icon">📊</div>
+        <div class="drop-txt"><strong>Arrastra o haz clic</strong><br>para seleccionar</div>
+        <div class="drop-fmt">CSV — exportación Scopus</div>
+      </div>
+      <div class="file-ok hidden" id="fok-s">
+        <div class="ficon">✅</div>
+        <div class="finfo">
+          <div class="fname" id="fn-s"></div>
+          <div class="fmeta" id="fm-s"></div>
+        </div>
+        <button class="rm" onclick="removeFile('s')">✕</button>
+      </div>
+    </div>
+
+    <!-- WOS -->
+    <div class="ucard" id="card-w">
+      <div class="ucard-bar" style="background:linear-gradient(90deg,#3b82f6,transparent)"></div>
+      <div class="db-badge" style="background:#eff6ff;color:#2563eb;border:1px solid #93c5fd">● Web of Science</div>
+      <div class="dropzone" id="dz-w" onclick="triggerFile('w')"
+        ondragover="onDragOver(event,'w')" ondragleave="onDragLeave(event,'w')" ondrop="onDrop(event,'w')">
+        <input type="file" id="fi-w" accept=".csv,.ris,.txt" style="display:none" onchange="onPick(event,'w')">
+        <div class="drop-icon">📑</div>
+        <div class="drop-txt"><strong>Arrastra o haz clic</strong><br>para seleccionar</div>
+        <div class="drop-fmt">TXT / RIS — exportación WOS</div>
+      </div>
+      <div class="file-ok hidden" id="fok-w">
+        <div class="ficon">✅</div>
+        <div class="finfo">
+          <div class="fname" id="fn-w"></div>
+          <div class="fmeta" id="fm-w"></div>
+        </div>
+        <button class="rm" onclick="removeFile('w')">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="step-row">
+    <div class="step-dot off" id="dot2">2</div>
+    <div>
+      <div class="step-title dim" id="t2">Detectar duplicados y fusionar</div>
+      <div class="step-sub">Deduplicación por DOI y título · estructura CSV idéntica a SCOPUS</div>
+    </div>
+  </div>
+
+  <div class="prog-wrap hidden" id="prog-wrap">
+    <div class="prog-labels"><span>Procesando…</span><span id="pct-lbl">0%</span></div>
+    <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
+  </div>
+
+  <div class="process-area">
+    <button class="btn-go off" id="btn-go" onclick="startProcess()">⚡ Iniciar Fusión</button>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="results hidden" id="results">
+
+    <div class="banner">
+      <span style="flex-shrink:0;font-size:15px">✅</span>
+      <span id="banner-msg"></span>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat"><div class="stat-val" id="sv-s">0</div><div class="stat-lbl">SCOPUS</div></div>
+      <div class="stat"><div class="stat-val" id="sv-w">0</div><div class="stat-lbl">WOS</div></div>
+      <div class="stat"><div class="stat-val" id="sv-d">0</div><div class="stat-lbl">DUPLICADOS</div></div>
+      <div class="stat"><div class="stat-val" id="sv-t">0</div><div class="stat-lbl">TOTAL ÚNICO</div></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title">🔍 Duplicados detectados <span class="dup-pill" id="dup-count">0</span></div>
+        <div class="panel-note">eliminados de WOS · conservados en SCOPUS</div>
+      </div>
+      <div class="tbl-wrap">
+        <div class="no-dups hidden" id="no-dups">Sin duplicados entre las bases</div>
+        <table id="dup-tbl" class="hidden">
+          <thead><tr><th>#</th><th>Título</th><th>DOI</th><th>Año</th><th>Criterio</th></tr></thead>
+          <tbody id="dup-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="step-row">
+      <div class="step-dot on">3</div>
+      <div>
+        <div class="step-title">Descargar archivos</div>
+        <div class="step-sub">Reporte de duplicados + CSV fusionado para Biblioshiny</div>
+      </div>
+    </div>
+
+    <div class="dl-grid">
+      <div class="dl-card">
+        <div class="dl-icon">🗑️</div>
+        <div><div class="dl-title">Reporte de duplicados</div><div class="dl-desc" id="dl-d-desc">Registros de WOS eliminados.</div></div>
+        <div class="dl-tags"><span class="tag-gray">CSV</span><span class="tag-gray">WOS duplicados</span></div>
+        <button class="btn-dl sec" onclick="dlDups()">⬇ duplicados_eliminados.csv</button>
+      </div>
+      <div class="dl-card pri">
+        <div class="dl-top"></div>
+        <div class="dl-icon">🔬</div>
+        <div><div class="dl-title">Archivo fusionado Bibliometrix y VOSViewer</div><div class="dl-desc" id="dl-m-desc">Registros en estructura SCOPUS.</div></div>
+        <div class="dl-tags" id="dl-m-tags"></div>
+        <button class="btn-dl pri" onclick="dlMerged()">⬇ fusionado_Bibliometrix y VOSViewer.csv</button>
+      </div>
+    </div>
+
+    <div class="tip">
+      <span>📌</span>
+      <span><strong style="color:#1e40af">Biblioshiny: </strong>Load Data → <strong style="color:#0f172a">Scopus</strong> → sube <code>fusionado_Bibliometrix y VOSViewer.csv</code></span>
+    </div>
+
+    <div style="text-align:center;margin-top:20px">
+      <button class="btn-reset" onclick="resetApp()">↺ Nueva fusión</button>
+    </div>
+  </div>
+
+  <!-- INSTRUCTIONS -->
+  <div class="inst" id="inst">
+    <div class="inst-ttl">📖 CÓMO EXPORTAR LOS ARCHIVOS</div>
+    <div class="inst-grid">
+      <div>
+        <div class="inst-db" style="color:#c2410c">● SCOPUS — CSV</div>
+        <ol>
+          <li>Busca y selecciona los registros</li>
+          <li>Export → selecciona CSV</li>
+          <li>Todos los campos (Abstract, Keywords, References)</li>
+          <li>Descarga el .csv y súbelo aquí</li>
+        </ol>
+      </div>
+      <div>
+        <div class="inst-db" style="color:#2563eb">● WEB OF SCIENCE — TXT/RIS</div>
+        <ol>
+          <li>Busca y selecciona los registros</li>
+          <li>Exportar → Texto plano o RIS</li>
+          <li>Registro completo y referencias citadas</li>
+          <li>Descarga el .txt o .ris y súbelo aquí</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── STATE
+const ST = { sCols:[], sRows:[], wRecs:[], mergedCSV:'', dupCSV:'' };
+
+// ── FILE TRIGGERS
+function triggerFile(db) { document.getElementById('fi-'+db).click(); }
+function onDragOver(e,db){ e.preventDefault(); document.getElementById('dz-'+db).classList.add('dragover'); }
+function onDragLeave(e,db){ document.getElementById('dz-'+db).classList.remove('dragover'); }
+function onDrop(e,db){ e.preventDefault(); onDragLeave(e,db); const f=e.dataTransfer.files[0]; if(f) loadFile(f,db); }
+function onPick(e,db){ const f=e.target.files[0]; if(f) loadFile(f,db); }
+
+function loadFile(file, db) {
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const text = e.target.result;
+    if (db === 's') {
+      const parsed = parseScopusCSV(text);
+      ST.sCols = parsed.cols; ST.sRows = parsed.rows;
+      showLoaded('s', file.name, parsed.rows.length, file.size);
+    } else {
+      const recs = parseWosRIS(text);
+      ST.wRecs = recs;
+      showLoaded('w', file.name, recs.length, file.size);
+    }
+    checkReady();
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+function showLoaded(db, name, count, size) {
+  document.getElementById('dz-'+db).classList.add('hidden');
+  document.getElementById('fok-'+db).classList.remove('hidden');
+  document.getElementById('fn-'+db).textContent = name;
+  document.getElementById('fm-'+db).textContent = count.toLocaleString()+' registros · '+(size/1024).toFixed(1)+' KB';
+  var accent = db==='s' ? '#fdba74' : '#93c5fd';
+  document.getElementById('card-'+db).style.borderColor = accent;
+}
+
+function removeFile(db) {
+  if (db==='s') { ST.sCols=[]; ST.sRows=[]; }
+  else { ST.wRecs=[]; }
+  document.getElementById('dz-'+db).classList.remove('hidden');
+  document.getElementById('fok-'+db).classList.add('hidden');
+  document.getElementById('fi-'+db).value = '';
+  document.getElementById('card-'+db).style.borderColor = '#e2e8f0';
+  checkReady();
+}
+
+function checkReady() {
+  var ready = ST.sRows.length > 0 && ST.wRecs.length > 0;
+  var btn = document.getElementById('btn-go');
+  var dot = document.getElementById('dot2');
+  var t2  = document.getElementById('t2');
+  btn.className = 'btn-go ' + (ready ? 'ready' : 'off');
+  dot.className = 'step-dot ' + (ready ? 'on' : 'off');
+  t2.className  = 'step-title' + (ready ? '' : ' dim');
+}
+
+// ── PARSERS
+function parseCSVLine(line) {
+  var res=[], cur='', inQ=false;
+  for (var i=0; i<line.length; i++) {
+    var ch=line[i];
+    if (ch==='"') { if(inQ&&line[i+1]==='"'){cur+='"';i++;}else inQ=!inQ; }
+    else if (ch===','&&!inQ) { res.push(cur); cur=''; }
+    else cur+=ch;
+  }
+  res.push(cur); return res;
+}
+
+function parseScopusCSV(text) {
+  var raw=text.replace(/^\uFEFF/,'').replace(/\r\n/g,'\n').replace(/\r/g,'\n');
+  var logical=[], cur='', inQ=false;
+  for (var i=0; i<raw.length; i++) {
+    var ch=raw[i];
+    if (ch==='"') { if(inQ&&raw[i+1]==='"'){cur+='""';i++;}else{inQ=!inQ;cur+=ch;} }
+    else if (ch==='\n'&&!inQ) { logical.push(cur); cur=''; }
+    else cur+=ch;
+  }
+  if (cur.trim()) logical.push(cur);
+  if (logical.length<2) return {cols:[],rows:[]};
+  var cols=parseCSVLine(logical[0]).map(function(h){return h.trim().replace(/^"|"$/g,'');});
+  var rows=[];
+  for (var i=1; i<logical.length; i++) {
+    if (!logical[i].trim()) continue;
+    var vals=parseCSVLine(logical[i]);
+    var row={};
+    cols.forEach(function(c,idx){ row[c]=(vals[idx]||'').trim().replace(/^"|"$/g,''); });
+    if (row['Title']||row['Authors']) rows.push(row);
+  }
+  return {cols:cols, rows:rows};
+}
+
+function parseWosRIS(text) {
+  var raw=text.replace(/^\uFEFF/,'').replace(/\r\n/g,'\n').replace(/\r/g,'\n');
+  var entries=raw.split(/\nER\s*-+/);
+  var records=[];
+  for (var i=0; i<entries.length; i++) {
+    var entry=entries[i];
+    if (entry.indexOf('TY  -')<0 && entry.indexOf('TY -')<0) continue;
+    var rec={};
+    var lines=entry.split('\n');
+    for (var j=0; j<lines.length; j++) {
+      var m=lines[j].match(/^([A-Z][A-Z0-9])\s+- (.*)/);
+      if (!m) continue;
+      var tag=m[1].trim(), val=m[2].trim();
+      if (!val) continue;
+      if (['AU','KW','AD','C3'].indexOf(tag)>=0) rec[tag]=rec[tag]?rec[tag]+'; '+val:val;
+      else if (!rec[tag]) rec[tag]=val;
+    }
+    if (rec['TI']) records.push(rec);
+  }
+  return records;
+}
+
+function wosToScopus(wos, cols) {
+  var row={};
+  cols.forEach(function(c){row[c]='';});
+  function s(c,v){if(cols.indexOf(c)>=0)row[c]=v||'';}
+  s('Authors',wos['AU']); s('Title',wos['TI']); s('Year',wos['PY']);
+  s('Source title',wos['T2']||wos['J9']); s('Volume',wos['VL']); s('Issue',wos['IS']);
+  s('Page start',wos['SP']); s('Page end',wos['EP']); s('DOI',wos['DO']);
+  s('Abstract',(wos['AB']||'').replace(/\n/g,' ')); s('Author Keywords',wos['KW']);
+  s('Affiliations',wos['AD']); s('Publisher',wos['PU']); s('ISSN',wos['SN']);
+  s('Language of Original Document',wos['LA']||'English');
+  s('Abbreviated Source Title',wos['J9']); s('Document Type','Article');
+  s('Publication Stage','Final'); s('Open Access',''); s('Source','Web of Science');
+  s('EID',wos['AN']); s('Funding Details',wos['FU']); s('Cited by','');
+  if (cols.indexOf('Page count')>=0) {
+    try { var ps=parseInt(wos['SP']||''),pe=parseInt(wos['EP']||''); row['Page count']=(!isNaN(ps)&&!isNaN(pe)&&pe>ps)?String(pe-ps+1):''; } catch(e){}
+  }
+  return row;
+}
+
+function normDOI(d){return(d||'').trim().toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//i,'').replace(/^doi:\s*/i,'').replace(/\/$/,'');}
+function normTitle(t){return(t||'').toLowerCase().replace(/[^a-z0-9]/g,'').substring(0,80);}
+
+function deduplicate(sr, wr) {
+  var sd={}, st={};
+  sr.forEach(function(r,i){
+    var d=normDOI(r['DOI']), t=normTitle(r['Title']);
+    if(d) sd[d]=i; if(t&&t.length>15) st[t]=i;
+  });
+  var dups=[], uniq=[];
+  for (var i=0; i<wr.length; i++) {
+    var w=wr[i];
+    var doi=normDOI(w['DO']), title=normTitle(w['TI']);
+    var reason=null;
+    if(doi&&sd[doi]!==undefined) reason='DOI coincidente';
+    else if(title&&st[title]!==undefined) reason='Título coincidente';
+    if(reason) dups.push({rec:w,reason:reason}); else uniq.push(w);
+  }
+  return {dups:dups, uniq:uniq};
+}
+
+function toCSV(rows, cols) {
+  function e(v){return'"'+String(v==null?'':v).replace(/\r\n|\r|\n/g,' ').replace(/"/g,'""')+'"';}
+  var header=cols.map(e).join(',');
+  var body=rows.map(function(r){return cols.map(function(c){return e(r[c]==null?'':r[c]);}).join(',');}).join('\r\n');
+  return '\uFEFF'+header+'\r\n'+body;
+}
+
+function toDupCSV(dups) {
+  function e(v){return'"'+String(v==null?'':v).replace(/\r\n|\r|\n/g,' ').replace(/"/g,'""')+'"';}
+  var h=['N','Title','DOI','Year','Source_removed','Reason'].map(e).join(',');
+  var b=dups.map(function(d,i){return[i+1,d.rec['TI']||'',d.rec['DO']||'',d.rec['PY']||'','WOS',d.reason].map(e).join(',');}).join('\r\n');
+  return '\uFEFF'+h+'\r\n'+b;
+}
+
+function downloadBlob(content, filename) {
+  var blob=new Blob([content],{type:'text/csv;charset=utf-8'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a'); a.href=url; a.download=filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+}
+
+// ── PROCESS
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms);});}
+function setProgress(v){
+  document.getElementById('prog-fill').style.width=v+'%';
+  document.getElementById('pct-lbl').textContent=v+'%';
+  return sleep(200);
+}
+
+async function startProcess() {
+  if (ST.sRows.length===0 || ST.wRecs.length===0) return;
+  var btn=document.getElementById('btn-go');
+  btn.className='btn-go off';
+  btn.innerHTML='<span class="spinner"></span> Procesando...';
+  document.getElementById('prog-wrap').classList.remove('hidden');
+
+  await setProgress(25);
+  await setProgress(55);
+  var result = deduplicate(ST.sRows, ST.wRecs);
+  await setProgress(80);
+  var merged = ST.sRows.concat(result.uniq.map(function(w){return wosToScopus(w,ST.sCols);}));
+  ST.mergedCSV = toCSV(merged, ST.sCols);
+  ST.dupCSV    = toDupCSV(result.dups);
+  await setProgress(100);
+  await sleep(300);
+
+  showResults(ST.sRows.length, ST.wRecs.length, result.dups, merged.length, result.uniq.length);
+  document.getElementById('prog-wrap').classList.add('hidden');
+  btn.innerHTML='✓ Completado';
+}
+
+function showResults(sc, wc, dups, total, added) {
+  document.getElementById('results').classList.remove('hidden');
+  document.getElementById('inst').classList.add('hidden');
+  document.getElementById('sv-s').textContent=sc.toLocaleString();
+  document.getElementById('sv-w').textContent=wc.toLocaleString();
+  document.getElementById('sv-d').textContent=dups.length.toLocaleString();
+  document.getElementById('sv-t').textContent=total.toLocaleString();
+  document.getElementById('dup-count').textContent=dups.length;
+  document.getElementById('banner-msg').innerHTML=
+    'Fusión completada. Agregados <strong style="color:#059669">'+added+'</strong> registros únicos de WOS · eliminados <strong style="color:#d97706">'+dups.length+'</strong> duplicados · total <strong style="color:#2563eb">'+total+'</strong> registros únicos.';
+  document.getElementById('dl-d-desc').textContent=dups.length+' registros de WOS eliminados por coincidir con SCOPUS.';
+  document.getElementById('dl-m-desc').innerHTML='<strong style="color:#0f172a">'+total+' registros</strong> · estructura SCOPUS · súbelo como <strong style="color:#2563eb">Scopus</strong> en Biblioshiny.';
+  var tags=['CSV SCOPUS','Biblioshiny',total+' registros'];
+  document.getElementById('dl-m-tags').innerHTML=tags.map(function(t){return'<span class="tag-blue">'+t+'</span>';}).join('');
+
+  var tbody=document.getElementById('dup-tbody');
+  tbody.innerHTML='';
+  if (dups.length===0) {
+    document.getElementById('no-dups').classList.remove('hidden');
+  } else {
+    document.getElementById('dup-tbl').classList.remove('hidden');
+    dups.forEach(function(d,i){
+      var t=d.rec['TI']||'—';
+      var tr=document.createElement('tr');
+      tr.innerHTML='<td style="font-family:monospace;font-size:12px;color:#64748b">'+(i+1)+'</td>'+
+        '<td title="'+t.replace(/"/g,'&quot;')+'" style="max-width:220px">'+(t.length>48?t.substring(0,48)+'…':t)+'</td>'+
+        '<td style="font-family:monospace;font-size:12px;color:#64748b">'+(d.rec['DO']||'—').substring(0,32)+'</td>'+
+        '<td>'+(d.rec['PY']||'—')+'</td>'+
+        '<td style="font-family:monospace;font-size:12px;color:#b45309">'+d.reason+'</td>';
+      tbody.appendChild(tr);
+    });
+  }
+  document.getElementById('results').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function dlDups()   { downloadBlob(ST.dupCSV,   'duplicados_eliminados.csv'); }
+function dlMerged() { downloadBlob(ST.mergedCSV, 'fusionado_Bibliometrix y VOSViewer.csv'); }
+
+function resetApp() {
+  ST.sCols=[]; ST.sRows=[]; ST.wRecs=[]; ST.mergedCSV=''; ST.dupCSV='';
+  ['s','w'].forEach(function(db){ removeFile(db); });
+  document.getElementById('results').classList.add('hidden');
+  document.getElementById('inst').classList.remove('hidden');
+  document.getElementById('btn-go').innerHTML='⚡ Iniciar Fusión';
+  document.getElementById('dup-tbody').innerHTML='';
+  document.getElementById('no-dups').classList.add('hidden');
+  document.getElementById('dup-tbl').classList.add('hidden');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+</script>
+</body>
+</html>
